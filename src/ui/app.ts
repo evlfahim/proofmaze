@@ -138,6 +138,9 @@ function doorPrompt(door: Door): HTMLElement {
   const hintBtn = document.createElement('button');
   hintBtn.className = 'pm-btn pm-btn-secondary';
   hintBtn.textContent = 'Hint';
+  const fillBtn = document.createElement('button');
+  fillBtn.className = 'pm-btn pm-btn-secondary';
+  fillBtn.textContent = 'Auto-fill';
   const hintOut = document.createElement('div');
   hintOut.className = 'pm-hint-out';
 
@@ -147,8 +150,13 @@ function doorPrompt(door: Door): HTMLElement {
   hintBtn.addEventListener('click', () => {
     hintOut.textContent = hintFor(door);
   });
+  fillBtn.addEventListener('click', () => {
+    const auto = autoFill(door);
+    if (auto !== undefined) { input.value = auto; hintOut.textContent = 'Auto-filled — review before submitting.'; }
+    else hintOut.textContent = 'No auto-fill available.';
+  });
 
-  box.append(title, hint, input, submit, cancel, hintBtn, hintOut);
+  box.append(title, hint, input, submit, cancel, hintBtn, fillBtn, hintOut);
   setTimeout(() => input.focus(), 0);
   return box;
 }
@@ -169,6 +177,20 @@ function inputPlaceholder(ch: Challenge): string {
     case 'merkle': return '[{"hash":"…","position":"left"}]';
     default: return '';
   }
+}
+
+function autoFill(door: Door): string | undefined {
+  const idx = Number(door.id.split('-')[1]);
+  const seed = seedFromUrl();
+  const secret = `${seed}:door:${idx}`;
+  const ch = door.challenge;
+  if (ch.kind === 'hash') return secret;
+  if (ch.kind === 'hmac') return secret;
+  if (ch.kind === 'merkle') {
+    const leaves = [`${seed}:door:${idx}:leaf:0`, `${seed}:door:${idx}:leaf:1`, `${seed}:door:${idx}:leaf:2`, `${seed}:door:${idx}:leaf:3`];
+    return JSON.stringify(generateMerkleProof(leaves, ch.index));
+  }
+  return undefined;
 }
 
 function hintFor(door: Door): string {
