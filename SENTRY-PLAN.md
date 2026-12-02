@@ -38,4 +38,4 @@ Core logic (maze generation, proof challenges, verifier, state machine) lives in
 - [x] 10. Add difficulty tiers and the capstone 'whole-maze proof' challenge
 - [x] 11. Add localStorage save/load and seed sharing via URL hash
 - [x] 12. Add accessibility pass: keyboard-only play, high-contrast mode, reduced motion
-- [ ] 13. Write README: how to run locally, how to test, and how to wrap proofmaze-core as a plugin
+- [x] 13. Write README: how to run locally, how to test, and how to wrap proofmaze-core as a plugin

@@ -1,0 +1,91 @@
+# ProofMaze
+
+A browser maze where every locked path is opened by a **verifiable proof artifact** — a hash preimage, an HMAC signature, or a ZK-style Merkle/range proof — rather than a key. Solving the maze means producing and checking proofs.
+
+## Quick start
+
+```bash
+npm install
+npm run dev      # start the Vite dev server
+npm run build    # type-check + production build
+npm test         # run the engine test suite (node --test)
+```
+
+Open the printed local URL (default `http://localhost:5173/`). The game generates a random seed on first load; the seed and difficulty are synced in the URL hash, so you can copy the link to share a maze. Progress is saved to `localStorage` per seed.
+
+## How to play
+
+- Move with **arrow keys / WASD** or the on-screen touch pad.
+- Locked doors block movement. Move into a door to open the proof prompt.
+- Enter the proof (or use **Auto-fill** / **Hint**) and submit. The verifier logs accept/reject with a reason.
+- Verified proofs unlock the door and grant a collectible artifact.
+- Reach the goal to win; the capstone whole-maze proof challenge is available at the goal.
+- Toggle **High contrast** and **Reduced motion** in the toolbar (or via OS settings).
+
+## Project layout
+
+```
+src/core/      framework-agnostic engine (no DOM, no timers)
+  maze.ts        seeded recursive-backtracker generator (deterministic)
+  proofs.ts      SHA-256 / HMAC / Merkle challenges + verifyProof
+  verifier.ts    verification log model (accept/reject + reason)
+  game.ts        state machine: position, doors, artifacts, win condition
+  difficulty.ts  easy/medium/hard tier configs
+  capstone.ts    whole-maze proof challenge
+  save.ts        localStorage save/load (seed-scoped, never throws)
+  index.ts       public API (proofmaze-core)
+src/ui/        browser shell (canvas renderer, DOM controller, styles, a11y)
+tests/          node:test unit tests for the engine
+```
+
+## Testing
+
+```bash
+npm test
+```
+
+Tests run with the built-in Node test runner via `tsx` and cover maze determinism/connectivity, proof verification (hash/HMAC/Merkle valid+invalid), the verifier log, the game state machine, difficulty tiers, the capstone, save/load, and accessibility helpers.
+
+## Wrapping proofmaze-core as a plugin
+
+The core is dependency-free TypeScript with a typed API exported from `src/core/index.ts`. To use it in any host (game engine, docs site, editor sidebar):
+
+```ts
+import {
+  createGameWithDifficulty, move, submitProof, submitCapstone,
+  capstoneProofFor, serializeGame, deserializeGame,
+  saveGame, loadGame, clearSave,
+  type GameState, type Direction,
+} from 'proofmaze-core'; // or: import from './src/core/index.js'
+
+let state: GameState = createGameWithDifficulty('my-seed', 'medium');
+
+// move
+const { state: next, outcome } = move(state, 'north' as Direction);
+state = next;
+
+// when outcome.type === 'door-locked', prompt for a proof and submit:
+const { state: after, entry } = submitProof(state, outcome.door.id, proof);
+state = after; // entry.ok tells you accept/reject
+
+// capstone
+const cap = submitCapstone(state, capstoneProofFor(state));
+state = cap.state;
+
+// persistence (any StorageLike: localStorage, in-memory, etc.)
+saveGame(state, localStorage, 'my-seed');
+const restored = loadGame(localStorage, 'my-seed');
+```
+
+Key properties for embedding:
+
+- **Deterministic**: same seed + dimensions ⇒ identical maze and challenges.
+- **Framework-agnostic**: no DOM/timers; state is plain JSON (`serializeGame`/`deserializeGame`).
+- **Never throws on persistence**: `saveGame`/`loadGame`/`clearSave` swallow storage errors.
+- **Inspectable**: every verification appends to `state.log` with a reason.
+
+To package as a plugin, build `src/core` (e.g. with `tsc` or `vite` library mode) and expose `src/core/index.ts` as the entry point; the browser app in `src/ui` is a thin shell over the same API.
+
+## License
+
+MIT
