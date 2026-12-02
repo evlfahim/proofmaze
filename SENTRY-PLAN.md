@@ -33,7 +33,7 @@ Core logic (maze generation, proof challenges, verifier, state machine) lives in
 - [x] 5. Commit step 3 and update PLAN.md (mark step 3 done, add log entry)
 - [x] 6. Implement verifier + verification log model with unit tests
 - [x] 7. Implement game state machine (position, locked doors, collected artifacts, win condition) with unit tests
-- [ ] 8. Build browser UI: canvas/DOM maze renderer, keyboard/touch movement, door-interaction prompt
+- [x] 8. Build browser UI: canvas/DOM maze renderer, keyboard/touch movement, door-interaction prompt
 - [ ] 9. Wire UI to core: render doors, prompt for proof input, show verification log and artifacts
 - [ ] 10. Add difficulty tiers and the capstone 'whole-maze proof' challenge
 - [ ] 11. Add localStorage save/load and seed sharing via URL hash
