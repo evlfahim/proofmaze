@@ -42,4 +42,4 @@ Core logic (maze generation, proof challenges, verifier, state machine) lives in
 - [x] 14. Fix package.json: point main/exports/types at a built core entry (e.g. dist/core/index.js + .d.ts) and add a build step for proofmaze-core
 - [x] 15. Make a11y stored prefs win over OS media queries (stored value overrides, not OR)
 - [x] 16. Trigger the capstone prompt automatically on reaching the goal
-- [ ] 17. Export a shared door-secret/hint helper from proofmaze-core and use it in the UI instead of re-deriving the secret
+- [x] 17. Export a shared door-secret/hint helper from proofmaze-core and use it in the UI instead of re-deriving the secret
