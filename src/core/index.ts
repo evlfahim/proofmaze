@@ -5,3 +5,4 @@ export function smoke(): string {
 export * from './maze.js';
 export * from './proofs.js';
 export * from './verifier.js';
+export * from './game.js';
