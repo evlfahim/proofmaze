@@ -30,7 +30,7 @@ Core logic (maze generation, proof challenges, verifier, state machine) lives in
 - [x] 2. Implement maze generator (seeded DFS/recursive backtracker) with unit tests for determinism and connectivity
 - [x] 3. Run `npm test` and fix any failures in src/core/proofs.ts and tests/proofs.test.ts (verify hash preimage, HMAC, and Merkle valid/invalid cases)
 - [x] 4. Run `npm run build` and confirm the proof API is exported from src/core/index.ts with no type errors
-- [ ] 5. Commit step 3 and update PLAN.md (mark step 3 done, add log entry)
+- [x] 5. Commit step 3 and update PLAN.md (mark step 3 done, add log entry)
 - [ ] 6. Implement verifier + verification log model with unit tests
 - [ ] 7. Implement game state machine (position, locked doors, collected artifacts, win condition) with unit tests
 - [ ] 8. Build browser UI: canvas/DOM maze renderer, keyboard/touch movement, door-interaction prompt
