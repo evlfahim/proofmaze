@@ -6,3 +6,4 @@
 - 2026-12-02 13:53 Step 3 attempt 3 not finished: the model stopped using the tools
 - 2026-12-02 13:53 Step 3 was too big; split into: Run `npm test` and fix any failures in src/core/proofs.ts and tests/proofs.test.ts (verify hash preimage, HMAC, and Merkle valid/invalid cases) | Run `npm run build` and confirm the proof API is exported from src/core/index.ts with no type errors | Commit step 3 and update PLAN.md (mark step 3 done, add log entry)
 - 2026-12-02 14:12 Step 3 attempt 1 not finished: the model stopped using the tools
+- 2026-12-02 14:27 Step 3 attempt 2 not finished: ran out of tool rounds. Hand-off:
