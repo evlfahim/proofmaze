@@ -26,7 +26,7 @@ TypeScript + Vite + plain HTML/CSS/JS (no paid services); Node test runner for t
 Core logic (maze generation, proof challenges, verifier, state machine) lives in a dependency-free 'proofmaze-core' package with a typed API; the browser app is a thin shell. Wrap as a plugin by importing the core and rendering its state in any host (e.g., a game engine, a docs site, or an editor sidebar).
 
 ## Steps
-- [ ] 1. Scaffold project: npm init, add TypeScript, Vite, and a test runner; commit a passing smoke test
+- [x] 1. Scaffold project: npm init, add TypeScript, Vite, and a test runner; commit a passing smoke test
 - [ ] 2. Implement maze generator (seeded DFS/recursive backtracker) with unit tests for determinism and connectivity
 - [ ] 3. Implement proof challenge types (hash preimage, HMAC signature, Merkle proof) with unit tests for valid/invalid proofs
 - [ ] 4. Implement verifier + verification log model with unit tests
