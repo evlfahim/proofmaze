@@ -19,7 +19,7 @@ Open the printed local URL (default `http://localhost:5173/`). The game generate
 - Locked doors block movement. Move into a door to open the proof prompt.
 - Enter the proof (or use **Auto-fill** / **Hint**) and submit. The verifier logs accept/reject with a reason.
 - Verified proofs unlock the door and grant a collectible artifact.
-- Reach the goal to win; the capstone whole-maze proof challenge is available at the goal.
+- Reach the goal to win; the capstone whole-maze proof challenge prompts automatically on reaching the goal (and can be reopened via the Capstone button).
 - Toggle **High contrast** and **Reduced motion** in the toolbar (or via OS settings).
 
 ## Project layout

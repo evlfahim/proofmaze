@@ -125,8 +125,13 @@ function pad(): HTMLElement {
       return;
     }
     state = r.state;
+    if (r.outcome.type === 'won' && state.capstone?.locked && !pendingCapstone) {
+      pendingCapstone = true;
+      announce('You reached the goal! Capstone proof required.');
+    } else {
+      announce(`Moved ${dir}.`);
+    }
     render();
-    announce(`Moved ${dir}.`);
   });
   return pad;
 }
@@ -513,9 +518,14 @@ function bind(): void {
       return;
     }
     state = r.state;
+    if (r.outcome.type === 'won' && state.capstone?.locked && !pendingCapstone) {
+      pendingCapstone = true;
+      announce('You reached the goal! Capstone proof required.');
+    } else {
+      if (r.outcome.type === 'won') announce('You reached the goal!');
+      else announce(`Moved ${dir}.`);
+    }
     render();
-    if (r.outcome.type === 'won') announce('You reached the goal!');
-    else announce(`Moved ${dir}.`);
   });
 }
 
