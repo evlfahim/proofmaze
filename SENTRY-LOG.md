@@ -11,3 +11,4 @@
 - 2026-12-02 14:35 Step 3 done: Fixed SHA-256 constant table in src/core/proofs.ts (K[37] was 0x766a0ab5, corrected to 0x766a0abb). npm test now passes 26/26, including hash preimage, HMAC (RFC 4231 vectors), and Merkle valid/invalid cases.
 - 2026-12-02 10:36 Step 5 done: Step 3 was already committed (384ed46) and marked done; verified npm test passes 26/26. Committed pending SENTRY-LOG.md entry for step 4 and marked step 5 done.
 - 2026-12-02 14:36 Step 5 done: Step 5 done: verified npm test passes 26/26, committed the pending SENTRY-LOG.md step-4 entry and marked step 5 done in SENTRY-PLAN.md (commit c53d0c9). Step 3 was already committed (384ed46). Working tree clean.
+- 2026-12-02 Step 6 done: verifier + verification log model (src/core/verifier.ts) with unit tests; 31/31 pass; build clean.
