@@ -28,12 +28,14 @@ Core logic (maze generation, proof challenges, verifier, state machine) lives in
 ## Steps
 - [x] 1. Scaffold project: npm init, add TypeScript, Vite, and a test runner; commit a passing smoke test
 - [x] 2. Implement maze generator (seeded DFS/recursive backtracker) with unit tests for determinism and connectivity
-- [ ] 3. Implement proof challenge types (hash preimage, HMAC signature, Merkle proof) with unit tests for valid/invalid proofs
-- [ ] 4. Implement verifier + verification log model with unit tests
-- [ ] 5. Implement game state machine (position, locked doors, collected artifacts, win condition) with unit tests
-- [ ] 6. Build browser UI: canvas/DOM maze renderer, keyboard/touch movement, door-interaction prompt
-- [ ] 7. Wire UI to core: render doors, prompt for proof input, show verification log and artifacts
-- [ ] 8. Add difficulty tiers and the capstone 'whole-maze proof' challenge
-- [ ] 9. Add localStorage save/load and seed sharing via URL hash
-- [ ] 10. Add accessibility pass: keyboard-only play, high-contrast mode, reduced motion
-- [ ] 11. Write README: how to run locally, how to test, and how to wrap proofmaze-core as a plugin
+- [ ] 3. Run `npm test` and fix any failures in src/core/proofs.ts and tests/proofs.test.ts (verify hash preimage, HMAC, and Merkle valid/invalid cases)
+- [ ] 4. Run `npm run build` and confirm the proof API is exported from src/core/index.ts with no type errors
+- [ ] 5. Commit step 3 and update PLAN.md (mark step 3 done, add log entry)
+- [ ] 6. Implement verifier + verification log model with unit tests
+- [ ] 7. Implement game state machine (position, locked doors, collected artifacts, win condition) with unit tests
+- [ ] 8. Build browser UI: canvas/DOM maze renderer, keyboard/touch movement, door-interaction prompt
+- [ ] 9. Wire UI to core: render doors, prompt for proof input, show verification log and artifacts
+- [ ] 10. Add difficulty tiers and the capstone 'whole-maze proof' challenge
+- [ ] 11. Add localStorage save/load and seed sharing via URL hash
+- [ ] 12. Add accessibility pass: keyboard-only play, high-contrast mode, reduced motion
+- [ ] 13. Write README: how to run locally, how to test, and how to wrap proofmaze-core as a plugin
