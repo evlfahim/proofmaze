@@ -1,0 +1,1 @@
+- 2026-12-02 13:12 Step 1 done: Scaffolded ProofMaze: npm package (type:module), TypeScript strict config, Vite, node:test runner via tsx. Added src/core/index.ts smoke module, tests/smoke.test.ts (passing), minimal index.html + src/main.ts shell, build/test scripts. Verified: npm test passes (1/1), npm run build succeeds. Committed as e6f7d61.
