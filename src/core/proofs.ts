@@ -13,7 +13,7 @@ const K = new Uint32Array([
   0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
 ]);
 
-function rotr(x: number, n: number): number { return (x >>> n) | (x << (32 - n)); }
+function rotr(x: number, n: number): number { return ((x >>> n) | (x << (32 - n))) >>> 0; }
 
 export function sha256Hex(data: string): string {
   const bytes = new TextEncoder().encode(data);
@@ -22,15 +22,15 @@ export function sha256Hex(data: string): string {
   withPad.set(bytes);
   withPad[bytes.length] = 0x80;
   const dv = new DataView(withPad.buffer);
-  dv.setUint32(withPad.length - 4, bitLen >>> 0);
-  dv.setUint32(withPad.length - 8, Math.floor(bitLen / 0x100000000));
+  dv.setUint32(withPad.length - 4, bitLen >>> 0, false);
+  dv.setUint32(withPad.length - 8, Math.floor(bitLen / 0x100000000), false);
 
   let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
   let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
 
   for (let off = 0; off < withPad.length; off += 64) {
     const w = new Uint32Array(64);
-    for (let i = 0; i < 16; i++) w[i] = dv.getUint32(off + i * 4);
+    for (let i = 0; i < 16; i++) w[i] = dv.getUint32(off + i * 4, false);
     for (let i = 16; i < 64; i++) {
       const s0 = rotr(w[i - 15]!, 7) ^ rotr(w[i - 15]!, 18) ^ (w[i - 15]! >>> 3);
       const s1 = rotr(w[i - 2]!, 17) ^ rotr(w[i - 2]!, 19) ^ (w[i - 2]! >>> 10);
@@ -39,10 +39,10 @@ export function sha256Hex(data: string): string {
     let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
     for (let i = 0; i < 64; i++) {
       const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
-      const ch = (e & f) ^ (~e & g);
+      const ch = ((e & f) ^ (~e & g)) >>> 0;
       const t1 = (h + S1 + ch + K[i]! + w[i]!) >>> 0;
       const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
-      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const maj = ((a & b) ^ (a & c) ^ (b & c)) >>> 0;
       const t2 = (S0 + maj) >>> 0;
       h = g; g = f; f = e; e = (d + t1) >>> 0;
       d = c; c = b; b = a; a = (t1 + t2) >>> 0;
@@ -97,13 +97,13 @@ function sha256HexBytes(bytes: Uint8Array): string {
   withPad.set(bytes);
   withPad[bytes.length] = 0x80;
   const dv = new DataView(withPad.buffer);
-  dv.setUint32(withPad.length - 4, bitLen >>> 0);
-  dv.setUint32(withPad.length - 8, Math.floor(bitLen / 0x100000000));
+  dv.setUint32(withPad.length - 4, bitLen >>> 0, false);
+  dv.setUint32(withPad.length - 8, Math.floor(bitLen / 0x100000000), false);
   let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
   let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
   for (let off = 0; off < withPad.length; off += 64) {
     const w = new Uint32Array(64);
-    for (let i = 0; i < 16; i++) w[i] = dv.getUint32(off + i * 4);
+    for (let i = 0; i < 16; i++) w[i] = dv.getUint32(off + i * 4, false);
     for (let i = 16; i < 64; i++) {
       const s0 = rotr(w[i - 15]!, 7) ^ rotr(w[i - 15]!, 18) ^ (w[i - 15]! >>> 3);
       const s1 = rotr(w[i - 2]!, 17) ^ rotr(w[i - 2]!, 19) ^ (w[i - 2]! >>> 10);
@@ -112,10 +112,10 @@ function sha256HexBytes(bytes: Uint8Array): string {
     let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
     for (let i = 0; i < 64; i++) {
       const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
-      const ch = (e & f) ^ (~e & g);
+      const ch = ((e & f) ^ (~e & g)) >>> 0;
       const t1 = (h + S1 + ch + K[i]! + w[i]!) >>> 0;
       const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
-      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const maj = ((a & b) ^ (a & c) ^ (b & c)) >>> 0;
       const t2 = (S0 + maj) >>> 0;
       h = g; g = f; f = e; e = (d + t1) >>> 0;
       d = c; c = b; b = a; a = (t1 + t2) >>> 0;
