@@ -3,3 +3,4 @@ export function smoke(): string {
   return 'proofmaze-core ok';
 }
 export * from './maze.js';
+export * from './proofs.js';
