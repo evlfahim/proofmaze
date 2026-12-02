@@ -1,8 +1,10 @@
 // Browser UI controller: wires the core game to the DOM.
 import {
-  createGame, move, submitProof, doorAt, serializeGame, deserializeGame,
-  type GameState, type Direction, type Door,
+  createGame, createGameWithDifficulty, move, submitProof, submitCapstone, capstoneProofFor,
+  doorAt, serializeGame, deserializeGame,
+  type GameState, type Direction, type Door, type Difficulty,
 } from '../core/game.js';
+import { DIFFICULTY_ORDER, isDifficulty, difficultyConfig } from '../core/difficulty.js';
 import { signHmacChallenge, generateMerkleProof, type Challenge } from '../core/proofs.js';
 import { drawGame } from './renderer.js';
 
@@ -10,6 +12,13 @@ const app = document.getElementById('app')!;
 
 let state: GameState = createGame('proofmaze', 15, 15, 3);
 let pendingDoor: Door | null = null;
+let pendingCapstone = false;
+
+function difficultyFromUrl(): Difficulty {
+  const m = location.hash.match(/difficulty=([^&]+)/);
+  const v = m ? decodeURIComponent(m[1]!) : 'medium';
+  return isDifficulty(v) ? v : 'medium';
+}
 
 function seedFromUrl(): string {
   const m = location.hash.match(/seed=([^&]+)/);
@@ -17,7 +26,7 @@ function seedFromUrl(): string {
 }
 
 function init(): void {
-  state = createGame(seedFromUrl(), 15, 15, 3);
+  state = createGameWithDifficulty(seedFromUrl(), difficultyFromUrl());
   render();
   bind();
 }
@@ -69,7 +78,26 @@ function header(): HTMLElement {
   const sub = document.createElement('p');
   sub.className = 'pm-sub';
   sub.textContent = 'Every locked path is opened by a verifiable proof.';
-  h.append(title, sub);
+  const sel = document.createElement('label');
+  sel.className = 'pm-difficulty';
+  sel.textContent = 'Difficulty: ';
+  const select = document.createElement('select');
+  select.setAttribute('aria-label', 'Difficulty');
+  for (const d of DIFFICULTY_ORDER) {
+    const opt = document.createElement('option');
+    opt.value = d; opt.textContent = d;
+    if (d === (state.difficulty ?? 'medium')) opt.selected = true;
+    select.appendChild(opt);
+  }
+  select.addEventListener('change', () => {
+    const d = select.value as Difficulty;
+    location.hash = `seed=${encodeURIComponent(seedFromUrl())}&difficulty=${d}`;
+    state = createGameWithDifficulty(seedFromUrl(), d);
+    pendingDoor = null; pendingCapstone = false;
+    render();
+  });
+  sel.appendChild(select);
+  h.append(title, sub, sel);
   return h;
 }
 
@@ -94,15 +122,24 @@ function statusBar(): HTMLElement {
   status.className = 'pm-status-badge ' + (state.status === 'won' ? 'won' : 'playing');
   status.textContent = state.status === 'won' ? '🏆 Won' : 'Playing';
   const artifacts = document.createElement('span');
-  artifacts.textContent = `Artifacts: ${state.artifacts.length}/${state.doors.length}`;
-  bar.append(moves, status, artifacts);
+  artifacts.textContent = `Artifacts: ${state.artifacts.length}/${state.doors.length + (state.capstone ? 1 : 0)}`;
+  const cap = document.createElement('span');
+  cap.className = 'pm-capstone-badge ' + (state.capstone?.locked ? 'locked' : 'unlocked');
+  cap.textContent = state.capstone?.locked ? 'Capstone: locked' : 'Capstone: unlocked';
+  const capBtn = document.createElement('button');
+  capBtn.className = 'pm-btn pm-btn-secondary';
+  capBtn.textContent = 'Capstone proof';
+  capBtn.addEventListener('click', () => { pendingCapstone = true; pendingDoor = null; render(); });
+  bar.append(moves, status, artifacts, cap, capBtn);
   return bar;
 }
 
 function promptArea(): HTMLElement {
   const area = document.createElement('div');
   area.className = 'pm-prompt';
-  if (pendingDoor) {
+  if (pendingCapstone && state.capstone) {
+    area.appendChild(capstonePrompt(state.capstone));
+  } else if (pendingDoor) {
     area.appendChild(doorPrompt(pendingDoor));
   } else {
     const hint = document.createElement('p');
@@ -161,6 +198,46 @@ function doorPrompt(door: Door): HTMLElement {
   return box;
 }
 
+function capstonePrompt(cap: NonNullable<GameState['capstone']>): HTMLElement {
+  const box = document.createElement('div');
+  box.className = 'pm-door-prompt';
+  const title = document.createElement('div');
+  title.className = 'pm-door-title';
+  title.textContent = 'Capstone — whole-maze proof';
+  const hint = document.createElement('div');
+  hint.className = 'pm-door-hint';
+  hint.textContent = `Target: ${cap.challenge.target.slice(0, 16)}… — submit the canonical maze serialization.`;
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.className = 'pm-input';
+  input.placeholder = 'canonical maze JSON';
+  input.setAttribute('aria-label', 'Capstone proof input');
+  const submit = document.createElement('button');
+  submit.className = 'pm-btn';
+  submit.textContent = 'Submit capstone';
+  const cancel = document.createElement('button');
+  cancel.className = 'pm-btn pm-btn-secondary';
+  cancel.textContent = 'Cancel';
+  const fillBtn = document.createElement('button');
+  fillBtn.className = 'pm-btn pm-btn-secondary';
+  fillBtn.textContent = 'Auto-fill';
+  const out = document.createElement('div');
+  out.className = 'pm-hint-out';
+  submit.addEventListener('click', () => {
+    const r = submitCapstone(state, input.value, Date.now());
+    state = r.state;
+    if (r.entry.ok) { pendingCapstone = false; }
+    else out.textContent = `Rejected: ${r.entry.reason}`;
+    render();
+  });
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit.click(); });
+  cancel.addEventListener('click', () => { pendingCapstone = false; render(); });
+  fillBtn.addEventListener('click', () => { input.value = capstoneProofFor(state); out.textContent = 'Auto-filled.'; });
+  box.append(title, hint, input, submit, cancel, fillBtn, out);
+  setTimeout(() => input.focus(), 0);
+  return box;
+}
+
 function challengeHint(ch: Challenge): string {
   switch (ch.kind) {
     case 'hash': return `Target: ${ch.target.slice(0, 16)}… — find the preimage.`;
@@ -179,6 +256,12 @@ function inputPlaceholder(ch: Challenge): string {
   }
 }
 
+function merkleLeavesFor(idx: number): string[] {
+  const seed = seedFromUrl();
+  const cfg = state.difficulty ? difficultyConfig(state.difficulty) : difficultyConfig('medium');
+  return Array.from({ length: cfg.merkleLeaves }, (_, i) => `${seed}:door:${idx}:leaf:${i}`);
+}
+
 function autoFill(door: Door): string | undefined {
   const idx = Number(door.id.split('-')[1]);
   const seed = seedFromUrl();
@@ -187,8 +270,7 @@ function autoFill(door: Door): string | undefined {
   if (ch.kind === 'hash') return secret;
   if (ch.kind === 'hmac') return secret;
   if (ch.kind === 'merkle') {
-    const leaves = [`${seed}:door:${idx}:leaf:0`, `${seed}:door:${idx}:leaf:1`, `${seed}:door:${idx}:leaf:2`, `${seed}:door:${idx}:leaf:3`];
-    return JSON.stringify(generateMerkleProof(leaves, ch.index));
+    return JSON.stringify(generateMerkleProof(merkleLeavesFor(idx), ch.index));
   }
   return undefined;
 }
@@ -200,7 +282,7 @@ function hintFor(door: Door): string {
   if (door.challenge.kind === 'hash') return `Hint: the preimage is "${secret}"`;
   if (door.challenge.kind === 'hmac') return `Hint: the key is "${secret}"`;
   if (door.challenge.kind === 'merkle') {
-    const leaves = [`${seed}:door:${idx}:leaf:0`, `${seed}:door:${idx}:leaf:1`, `${seed}:door:${idx}:leaf:2`, `${seed}:door:${idx}:leaf:3`];
+    const leaves = merkleLeavesFor(idx);
     return `Hint: leaves are ${leaves.map((l) => `"${l}"`).join(', ')}`;
   }
   return '';
@@ -282,8 +364,8 @@ function artifactsPanel(): HTMLElement {
 
 function bind(): void {
   window.addEventListener('keydown', (e) => {
-    if (pendingDoor) {
-      if (e.key === 'Escape') { pendingDoor = null; render(); }
+    if (pendingDoor || pendingCapstone) {
+      if (e.key === 'Escape') { pendingDoor = null; pendingCapstone = false; render(); }
       return;
     }
     const dir = keyToDir(e.key);

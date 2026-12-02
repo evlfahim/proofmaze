@@ -7,6 +7,10 @@ import {
   sha256Hex, type Challenge,
 } from './proofs.js';
 import { createVerificationLog, verifyAndLog, type VerificationLog, type VerificationEntry } from './verifier.js';
+import type { HashChallenge } from './proofs.js';
+import { createCapstoneChallenge, capstoneProof } from './capstone.js';
+import { difficultyConfig, type Difficulty } from './difficulty.js';
+export type { Difficulty } from './difficulty.js';
 
 export type Direction = 'north' | 'east' | 'south' | 'west';
 
@@ -33,6 +37,8 @@ export interface GameState {
   log: VerificationLog;
   status: GameStatus;
   moves: number;
+  difficulty?: Difficulty;
+  capstone?: { challenge: HashChallenge; artifact: string; locked: boolean };
 }
 
 export type MoveOutcome =
@@ -77,17 +83,17 @@ export function solutionPath(maze: Maze, start: Point, goal: Point): Point[] {
   return path;
 }
 
-function doorChallenge(seed: string, index: number): Challenge {
+function doorChallenge(seed: string, index: number, merkleLeaves = 4): Challenge {
   const secret = `${seed}:door:${index}`;
   const kind = index % 3;
   if (kind === 0) return createHashChallenge(secret, 'hash preimage');
   if (kind === 1) return createHmacChallenge(`${seed}:door:${index}:message`, secret, 'hmac signature');
-  const leaves = [`${seed}:door:${index}:leaf:0`, `${seed}:door:${index}:leaf:1`, `${seed}:door:${index}:leaf:2`, `${seed}:door:${index}:leaf:3`];
+  const leaves = Array.from({ length: merkleLeaves }, (_, i) => `${seed}:door:${index}:leaf:${i}`);
   return createMerkleChallenge(leaves, index % leaves.length, 'merkle inclusion');
 }
 
 /** Create a fresh game. Doors are placed deterministically along the solution path. */
-export function createGame(seed: string, width = 15, height = 15, doorCount = 3): GameState {
+export function createGame(seed: string, width = 15, height = 15, doorCount = 3, merkleLeaves = 4): GameState {
   const maze = generateMaze(seed, width, height);
   const start = { x: 0, y: 0 };
   const goal = { x: width - 1, y: height - 1 };
@@ -97,7 +103,7 @@ export function createGame(seed: string, width = 15, height = 15, doorCount = 3)
   const doors: Door[] = [];
   for (let i = 0; i < count; i++) {
     const pos = interior[Math.floor(((i + 1) * interior.length) / (count + 1))]!;
-    const challenge = doorChallenge(seed, i);
+    const challenge = doorChallenge(seed, i, merkleLeaves);
     doors.push({
       id: `door-${i}`,
       x: pos.x,
@@ -107,6 +113,11 @@ export function createGame(seed: string, width = 15, height = 15, doorCount = 3)
       locked: true,
     });
   }
+  const capstone = {
+    challenge: createCapstoneChallenge(maze),
+    artifact: 'capstone-whole-maze',
+    locked: true,
+  };
   return {
     maze, start, goal,
     position: { ...start },
@@ -115,7 +126,35 @@ export function createGame(seed: string, width = 15, height = 15, doorCount = 3)
     log: createVerificationLog(),
     status: 'playing',
     moves: 0,
+    capstone,
   };
+}
+
+/** Submit a proof for the capstone whole-maze challenge. */
+export function submitCapstone(
+  state: GameState,
+  proof: unknown,
+  timestamp?: number,
+): { state: GameState; entry: VerificationEntry } {
+  if (!state.capstone) return { state, entry: verifyAndLog(state.log, { kind: 'hash', target: sha256Hex('invalid') }, proof, timestamp) };
+  if (!state.capstone.locked) {
+    const log = { ...state.log, entries: [...state.log.entries] };
+    const entry = verifyAndLog(log, state.capstone.challenge, proof, timestamp);
+    return { state: { ...state, log }, entry };
+  }
+  const log = { ...state.log, entries: [...state.log.entries] };
+  const entry = verifyAndLog(log, state.capstone.challenge, proof, timestamp);
+  if (entry.ok) {
+    const capstone = { ...state.capstone, locked: false };
+    const artifacts = state.artifacts.includes(capstone.artifact) ? state.artifacts : [...state.artifacts, capstone.artifact];
+    return { state: { ...state, capstone, artifacts, log }, entry };
+  }
+  return { state: { ...state, log }, entry };
+}
+
+/** The canonical proof string for the capstone challenge. */
+export function capstoneProofFor(state: GameState): string {
+  return capstoneProof(state.maze);
 }
 
 export function doorAt(state: GameState, x: number, y: number): Door | undefined {
@@ -191,4 +230,10 @@ export function deserializeGame(json: string): GameState {
   }
   if (!raw.log || !Array.isArray(raw.log.entries)) raw.log = createVerificationLog();
   return raw;
+}
+
+export function createGameWithDifficulty(seed: string, difficulty: Difficulty): GameState {
+  const cfg = difficultyConfig(difficulty);
+  const g = createGame(seed, cfg.width, cfg.height, cfg.doorCount, cfg.merkleLeaves);
+  return { ...g, difficulty };
 }
