@@ -250,7 +250,7 @@ export interface ProofResult {
 }
 
 function withHint<T extends object>(base: T, hint?: string): T & { hint?: string } {
-  return hint === undefined ? base : { ...base, hint };
+  return hint === undefined ? (base as T & { hint?: string }) : { ...base, hint };
 }
 
 /** Build a hash-preimage challenge from the secret preimage. */
