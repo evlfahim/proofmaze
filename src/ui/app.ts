@@ -8,7 +8,7 @@ import { DIFFICULTY_ORDER, isDifficulty, difficultyConfig } from '../core/diffic
 import { signHmacChallenge, generateMerkleProof, type Challenge } from '../core/proofs.js';
 import { drawGame } from './renderer.js';
 import { saveGame, loadGame, clearSave } from '../core/save.js';
-import { loadPrefs, savePrefs, resolvePrefs, applyPrefs, togglePref, type A11yPrefs } from './a11y.js';
+import { loadPrefs, savePrefs, resolvePrefs, applyPrefs, togglePref, type A11yPrefs, type ResolvedA11yPrefs } from './a11y.js';
 
 const app = document.getElementById('app')!;
 
@@ -24,7 +24,7 @@ function mediaPrefs(): { highContrast: boolean; reducedMotion: boolean } {
   return { highContrast: hc, reducedMotion: rm };
 }
 
-function effectivePrefs(): A11yPrefs {
+function effectivePrefs(): ResolvedA11yPrefs {
   return resolvePrefs(a11y, mediaPrefs());
 }
 
@@ -196,7 +196,7 @@ function header(): HTMLElement {
   return h;
 }
 
-function canvasWrap(prefs: A11yPrefs): HTMLElement {
+function canvasWrap(prefs: ResolvedA11yPrefs): HTMLElement {
   const wrap = document.createElement('div');
   wrap.className = 'pm-canvas-wrap';
   wrap.id = 'pm-main';
@@ -473,7 +473,7 @@ function a11yBar(): HTMLElement {
   hc.textContent = `High contrast: ${prefs.highContrast ? 'on' : 'off'}`;
   hc.setAttribute('aria-pressed', String(prefs.highContrast));
   hc.addEventListener('click', () => {
-    a11y = togglePref(a11y, 'highContrast');
+    a11y = togglePref(a11y, 'highContrast', effectivePrefs());
     savePrefs(localStorage, a11y);
     render();
     announce(`High contrast ${effectivePrefs().highContrast ? 'on' : 'off'}`);
@@ -483,7 +483,7 @@ function a11yBar(): HTMLElement {
   rm.textContent = `Reduced motion: ${prefs.reducedMotion ? 'on' : 'off'}`;
   rm.setAttribute('aria-pressed', String(prefs.reducedMotion));
   rm.addEventListener('click', () => {
-    a11y = togglePref(a11y, 'reducedMotion');
+    a11y = togglePref(a11y, 'reducedMotion', effectivePrefs());
     savePrefs(localStorage, a11y);
     render();
     announce(`Reduced motion ${effectivePrefs().reducedMotion ? 'on' : 'off'}`);
