@@ -36,3 +36,43 @@ body { margin: 0; background: #0b0f1a; color: #e6ecf5; font-family: system-ui, s
 .pm-pad button[data-dir="east"] { grid-column: 3; grid-row: 2; }
 
 .pm-controls { display: flex; gap: 0.5rem; margin-top: 0.5rem; flex-wrap: wrap; }
+
+/* Accessibility: high contrast */
+[data-contrast="high"] { color-scheme: dark; }
+[data-contrast="high"] body, [data-contrast="high"] #app { background: #000000; color: #ffffff; }
+[data-contrast="high"] .pm-canvas-wrap { background: #000000; border: 2px solid #ffffff; }
+[data-contrast="high"] .pm-status, [data-contrast="high"] .pm-log, [data-contrast="high"] .pm-artifacts, [data-contrast="high"] .pm-door-prompt { background: #000000; border: 2px solid #ffffff; color: #ffffff; }
+[data-contrast="high"] .pm-sub, [data-contrast="high"] .pm-hint, [data-contrast="high"] .pm-door-hint, [data-contrast="high"] .pm-empty { color: #e0e0e0; }
+[data-contrast="high"] .pm-btn { background: #ffff00; color: #000000; border: 2px solid #ffffff; }
+[data-contrast="high"] .pm-btn-secondary { background: #000000; color: #ffffff; border: 2px solid #ffffff; }
+[data-contrast="high"] .pm-input { background: #000000; color: #ffffff; border: 2px solid #ffffff; }
+[data-contrast="high"] .pm-log-entry.ok { background: #003300; color: #00ff66; border: 1px solid #00ff66; }
+[data-contrast="high"] .pm-log-entry.bad { background: #330000; color: #ff6666; border: 1px solid #ff6666; }
+[data-contrast="high"] .pm-status-badge.playing { background: #000000; color: #ffffff; border: 2px solid #ffffff; }
+[data-contrast="high"] .pm-status-badge.won { background: #003300; color: #00ff66; border: 2px solid #00ff66; }
+[data-contrast="high"] .pm-pad button { background: #000000; color: #ffffff; border: 2px solid #ffffff; }
+[data-contrast="high"] .pm-pad button:active { background: #ffff00; color: #000000; }
+[data-contrast="high"] .pm-hint-out { color: #ffff00; }
+[data-contrast="high"] .pm-capstone-badge.locked { background: #330000; color: #ff6666; border: 2px solid #ff6666; }
+[data-contrast="high"] .pm-capstone-badge.unlocked { background: #003300; color: #00ff66; border: 2px solid #00ff66; }
+
+/* Accessibility: reduced motion */
+[data-motion="reduced"] *, [data-motion="reduced"] *::before, [data-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Focus visibility */
+button:focus-visible, select:focus-visible, input:focus-visible {
+  outline: 3px solid #ffff00;
+  outline-offset: 2px;
+}
+
+/* Skip link */
+.pm-skip { position: absolute; left: -9999px; top: 0; background: #ffff00; color: #000; padding: 8px 12px; z-index: 100; font-weight: 700; }
+.pm-skip:focus { left: 0; }
+
+/* aria-live region */
+.pm-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

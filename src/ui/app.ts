@@ -8,12 +8,29 @@ import { DIFFICULTY_ORDER, isDifficulty, difficultyConfig } from '../core/diffic
 import { signHmacChallenge, generateMerkleProof, type Challenge } from '../core/proofs.js';
 import { drawGame } from './renderer.js';
 import { saveGame, loadGame, clearSave } from '../core/save.js';
+import { loadPrefs, savePrefs, resolvePrefs, applyPrefs, togglePref, type A11yPrefs } from './a11y.js';
 
 const app = document.getElementById('app')!;
 
 let state: GameState = createGame('proofmaze', 15, 15, 3);
 let pendingDoor: Door | null = null;
 let pendingCapstone = false;
+let a11y: A11yPrefs = loadPrefs(localStorage);
+let liveRegion: HTMLElement | null = null;
+
+function mediaPrefs(): { highContrast: boolean; reducedMotion: boolean } {
+  const hc = window.matchMedia?.('(prefers-contrast: more)').matches ?? false;
+  const rm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  return { highContrast: hc, reducedMotion: rm };
+}
+
+function effectivePrefs(): A11yPrefs {
+  return resolvePrefs(a11y, mediaPrefs());
+}
+
+function announce(msg: string): void {
+  if (liveRegion) { liveRegion.textContent = ''; setTimeout(() => { if (liveRegion) liveRegion.textContent = msg; }, 30); }
+}
 
 function difficultyFromUrl(): Difficulty {
   const m = location.hash.match(/difficulty=([^&]+)/);
@@ -55,19 +72,38 @@ function init(): void {
 
 function render(): void {
   persist();
+  const prefs = effectivePrefs();
+  applyPrefs(prefs, document.documentElement);
   app.innerHTML = '';
+  app.appendChild(skipLink());
   app.appendChild(header());
-  app.appendChild(canvasWrap());
+  app.appendChild(canvasWrap(prefs));
   app.appendChild(statusBar());
   app.appendChild(promptArea());
   app.appendChild(logPanel());
   app.appendChild(artifactsPanel());
   app.appendChild(pad());
+  app.appendChild(a11yBar());
+  liveRegion = document.createElement('div');
+  liveRegion.className = 'pm-live';
+  liveRegion.setAttribute('aria-live', 'polite');
+  liveRegion.setAttribute('aria-atomic', 'true');
+  app.appendChild(liveRegion);
+}
+
+function skipLink(): HTMLElement {
+  const a = document.createElement('a');
+  a.className = 'pm-skip';
+  a.href = '#pm-main';
+  a.textContent = 'Skip to maze';
+  return a;
 }
 
 function pad(): HTMLElement {
   const pad = document.createElement('div');
   pad.className = 'pm-pad';
+  pad.setAttribute('role', 'group');
+  pad.setAttribute('aria-label', 'Movement pad');
   pad.innerHTML = `
     <button data-dir="north" aria-label="Move north">▲</button>
     <button data-dir="west" aria-label="Move west">◀</button>
@@ -85,10 +121,12 @@ function pad(): HTMLElement {
       pendingDoor = r.outcome.door;
       state = r.state;
       render();
+      announce(`Door ${r.outcome.door.id} locked. Proof required.`);
       return;
     }
     state = r.state;
     render();
+    announce(`Moved ${dir}.`);
   });
   return pad;
 }
@@ -158,14 +196,16 @@ function header(): HTMLElement {
   return h;
 }
 
-function canvasWrap(): HTMLElement {
+function canvasWrap(prefs: A11yPrefs): HTMLElement {
   const wrap = document.createElement('div');
   wrap.className = 'pm-canvas-wrap';
+  wrap.id = 'pm-main';
+  wrap.setAttribute('tabindex', '-1');
   const canvas = document.createElement('canvas');
   canvas.className = 'pm-canvas';
   canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', 'Maze');
-  drawGame(canvas, state);
+  canvas.setAttribute('aria-label', `Maze. Player at ${state.position.x},${state.position.y}. Goal at ${state.goal.x},${state.goal.y}. ${state.doors.filter(d => d.locked).length} locked doors.`);
+  drawGame(canvas, state, { highContrast: prefs.highContrast });
   wrap.appendChild(canvas);
   return wrap;
 }
@@ -177,6 +217,7 @@ function statusBar(): HTMLElement {
   moves.textContent = `Moves: ${state.moves}`;
   const status = document.createElement('span');
   status.className = 'pm-status-badge ' + (state.status === 'won' ? 'won' : 'playing');
+  status.setAttribute('role', 'status');
   status.textContent = state.status === 'won' ? '🏆 Won' : 'Playing';
   const artifacts = document.createElement('span');
   artifacts.textContent = `Artifacts: ${state.artifacts.length}/${state.doors.length + (state.capstone ? 1 : 0)}`;
@@ -355,8 +396,10 @@ function submitProofFor(door: Door, raw: string, hintOut: HTMLElement): void {
   state = r.state;
   if (r.entry.ok) {
     pendingDoor = null;
+    announce(`Proof accepted for door ${door.id}.`);
   } else {
     hintOut.textContent = `Rejected: ${r.entry.reason}`;
+    announce(`Proof rejected: ${r.entry.reason}`);
   }
   render();
 }
@@ -419,6 +462,36 @@ function artifactsPanel(): HTMLElement {
   return panel;
 }
 
+function a11yBar(): HTMLElement {
+  const bar = document.createElement('div');
+  bar.className = 'pm-controls';
+  bar.setAttribute('role', 'group');
+  bar.setAttribute('aria-label', 'Accessibility');
+  const hc = document.createElement('button');
+  hc.className = 'pm-btn pm-btn-secondary';
+  const prefs = effectivePrefs();
+  hc.textContent = `High contrast: ${prefs.highContrast ? 'on' : 'off'}`;
+  hc.setAttribute('aria-pressed', String(prefs.highContrast));
+  hc.addEventListener('click', () => {
+    a11y = togglePref(a11y, 'highContrast');
+    savePrefs(localStorage, a11y);
+    render();
+    announce(`High contrast ${effectivePrefs().highContrast ? 'on' : 'off'}`);
+  });
+  const rm = document.createElement('button');
+  rm.className = 'pm-btn pm-btn-secondary';
+  rm.textContent = `Reduced motion: ${prefs.reducedMotion ? 'on' : 'off'}`;
+  rm.setAttribute('aria-pressed', String(prefs.reducedMotion));
+  rm.addEventListener('click', () => {
+    a11y = togglePref(a11y, 'reducedMotion');
+    savePrefs(localStorage, a11y);
+    render();
+    announce(`Reduced motion ${effectivePrefs().reducedMotion ? 'on' : 'off'}`);
+  });
+  bar.append(hc, rm);
+  return bar;
+}
+
 function bind(): void {
   window.addEventListener('keydown', (e) => {
     if (pendingDoor || pendingCapstone) {
@@ -427,16 +500,22 @@ function bind(): void {
     }
     const dir = keyToDir(e.key);
     if (!dir) return;
+    // Don't hijack keys when typing in an input
+    const tag = (document.activeElement?.tagName ?? '').toLowerCase();
+    if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
     e.preventDefault();
     const r = move(state, dir);
     if (r.outcome.type === 'door-locked') {
       pendingDoor = r.outcome.door;
       state = r.state;
       render();
+      announce(`Door ${r.outcome.door.id} locked. Proof required.`);
       return;
     }
     state = r.state;
     render();
+    if (r.outcome.type === 'won') announce('You reached the goal!');
+    else announce(`Moved ${dir}.`);
   });
 }
 
