@@ -6,6 +6,7 @@ import {
 } from '../core/game.js';
 import { DIFFICULTY_ORDER, isDifficulty, difficultyConfig } from '../core/difficulty.js';
 import { signHmacChallenge, generateMerkleProof, type Challenge } from '../core/proofs.js';
+import { doorSecret, doorLeaves, doorHint } from '../core/game.js';
 import { drawGame } from './renderer.js';
 import { saveGame, loadGame, clearSave } from '../core/save.js';
 import { loadPrefs, savePrefs, resolvePrefs, applyPrefs, togglePref, type A11yPrefs, type ResolvedA11yPrefs } from './a11y.js';
@@ -362,13 +363,13 @@ function inputPlaceholder(ch: Challenge): string {
 function merkleLeavesFor(idx: number): string[] {
   const seed = seedFromUrl();
   const cfg = state.difficulty ? difficultyConfig(state.difficulty) : difficultyConfig('medium');
-  return Array.from({ length: cfg.merkleLeaves }, (_, i) => `${seed}:door:${idx}:leaf:${i}`);
+  return doorLeaves(seed, idx, cfg.merkleLeaves);
 }
 
 function autoFill(door: Door): string | undefined {
   const idx = Number(door.id.split('-')[1]);
   const seed = seedFromUrl();
-  const secret = `${seed}:door:${idx}`;
+  const secret = doorSecret(seed, idx);
   const ch = door.challenge;
   if (ch.kind === 'hash') return secret;
   if (ch.kind === 'hmac') return secret;
@@ -381,14 +382,8 @@ function autoFill(door: Door): string | undefined {
 function hintFor(door: Door): string {
   const idx = Number(door.id.split('-')[1]);
   const seed = seedFromUrl();
-  const secret = `${seed}:door:${idx}`;
-  if (door.challenge.kind === 'hash') return `Hint: the preimage is "${secret}"`;
-  if (door.challenge.kind === 'hmac') return `Hint: the key is "${secret}"`;
-  if (door.challenge.kind === 'merkle') {
-    const leaves = merkleLeavesFor(idx);
-    return `Hint: leaves are ${leaves.map((l) => `"${l}"`).join(', ')}`;
-  }
-  return '';
+  const cfg = state.difficulty ? difficultyConfig(state.difficulty) : difficultyConfig('medium');
+  return doorHint(seed, idx, door.challenge.kind, cfg.merkleLeaves);
 }
 
 function submitProofFor(door: Door, raw: string, hintOut: HTMLElement): void {

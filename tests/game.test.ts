@@ -1,7 +1,7 @@
-import { test } from 'node:test';
+import { test, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  createGame, move, submitProof, doorAt, solutionPath, serializeGame, deserializeGame,
+  createGame, move, submitProof, doorAt, solutionPath, serializeGame, deserializeGame, doorSecret, doorLeaves, doorHint,
 } from '../src/core/game.js';
 import { signHmacChallenge, generateMerkleProof } from '../src/core/proofs.js';
 
@@ -79,4 +79,18 @@ test('serialize/deserialize round-trips', () => {
   const restored = deserializeGame(serializeGame(g));
   assert.equal(restored.doors.length, 2);
   assert.equal(restored.position.x, 0);
+});
+
+describe('door secret/hint helpers', () => {
+  it('doorSecret matches the scheme used by doorChallenge', () => {
+    assert.equal(doorSecret('s', 2), 's:door:2');
+  });
+  it('doorLeaves derives leaves from doorSecret', () => {
+    assert.deepEqual(doorLeaves('s', 1, 3), ['s:door:1:leaf:0', 's:door:1:leaf:1', 's:door:1:leaf:2']);
+  });
+  it('doorHint returns preimage/key/leaves hints', () => {
+    assert.match(doorHint('s', 0, 'hash'), /s:door:0/);
+    assert.match(doorHint('s', 0, 'hmac'), /s:door:0/);
+    assert.match(doorHint('s', 0, 'merkle', 2), /s:door:0:leaf:1/);
+  });
 });

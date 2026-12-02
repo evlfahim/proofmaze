@@ -83,12 +83,31 @@ export function solutionPath(maze: Maze, start: Point, goal: Point): Point[] {
   return path;
 }
 
+/** Shared door secret: `${seed}:door:${index}`. Single source of truth for UI hints/auto-fill. */
+export function doorSecret(seed: string, index: number): string {
+  return `${seed}:door:${index}`;
+}
+
+/** Shared merkle leaf list for a door. */
+export function doorLeaves(seed: string, index: number, count: number): string[] {
+  return Array.from({ length: count }, (_, i) => `${doorSecret(seed, index)}:leaf:${i}`);
+}
+
+/** Shared hint text for a door (hash/hmac secret, or merkle leaves). */
+export function doorHint(seed: string, index: number, kind: 'hash' | 'hmac' | 'merkle', merkleLeaves = 4): string {
+  const secret = doorSecret(seed, index);
+  if (kind === 'hash') return `Hint: the preimage is "${secret}"`;
+  if (kind === 'hmac') return `Hint: the key is "${secret}"`;
+  const leaves = doorLeaves(seed, index, merkleLeaves);
+  return `Hint: leaves are ${leaves.map((l) => `"${l}"`).join(', ')}`;
+}
+
 function doorChallenge(seed: string, index: number, merkleLeaves = 4): Challenge {
-  const secret = `${seed}:door:${index}`;
+  const secret = doorSecret(seed, index);
   const kind = index % 3;
   if (kind === 0) return createHashChallenge(secret, 'hash preimage');
-  if (kind === 1) return createHmacChallenge(`${seed}:door:${index}:message`, secret, 'hmac signature');
-  const leaves = Array.from({ length: merkleLeaves }, (_, i) => `${seed}:door:${index}:leaf:${i}`);
+  if (kind === 1) return createHmacChallenge(`${secret}:message`, secret, 'hmac signature');
+  const leaves = doorLeaves(seed, index, merkleLeaves);
   return createMerkleChallenge(leaves, index % leaves.length, 'merkle inclusion');
 }
 
