@@ -8,3 +8,4 @@ export * from './verifier.js';
 export * from './game.js';
 export * from './difficulty.js';
 export * from './capstone.js';
+export * from './save.js';

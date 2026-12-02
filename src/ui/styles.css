@@ -34,3 +34,5 @@ body { margin: 0; background: #0b0f1a; color: #e6ecf5; font-family: system-ui, s
 .pm-pad button[data-dir="west"] { grid-column: 1; grid-row: 2; }
 .pm-pad button[data-dir="south"] { grid-column: 2; grid-row: 2; }
 .pm-pad button[data-dir="east"] { grid-column: 3; grid-row: 2; }
+
+.pm-controls { display: flex; gap: 0.5rem; margin-top: 0.5rem; flex-wrap: wrap; }

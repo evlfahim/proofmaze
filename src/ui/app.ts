@@ -7,6 +7,7 @@ import {
 import { DIFFICULTY_ORDER, isDifficulty, difficultyConfig } from '../core/difficulty.js';
 import { signHmacChallenge, generateMerkleProof, type Challenge } from '../core/proofs.js';
 import { drawGame } from './renderer.js';
+import { saveGame, loadGame, clearSave } from '../core/save.js';
 
 const app = document.getElementById('app')!;
 
@@ -22,16 +23,38 @@ function difficultyFromUrl(): Difficulty {
 
 function seedFromUrl(): string {
   const m = location.hash.match(/seed=([^&]+)/);
-  return m ? decodeURIComponent(m[1]!) : 'proofmaze';
+  return m ? decodeURIComponent(m[1]!) : '';
+}
+
+function randomSeed(): string {
+  const arr = new Uint8Array(8);
+  (crypto as Crypto).getRandomValues(arr);
+  return Array.from(arr, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function persist(): void {
+  saveGame(state, localStorage, seedFromUrl());
 }
 
 function init(): void {
-  state = createGameWithDifficulty(seedFromUrl(), difficultyFromUrl());
+  let seed = seedFromUrl();
+  if (!seed) {
+    seed = randomSeed();
+    location.hash = `seed=${encodeURIComponent(seed)}&difficulty=${difficultyFromUrl()}`;
+  }
+  const difficulty = difficultyFromUrl();
+  const saved = loadGame(localStorage, seed);
+  if (saved && (saved.difficulty ?? 'medium') === difficulty) {
+    state = saved;
+  } else {
+    state = createGameWithDifficulty(seed, difficulty);
+  }
   render();
   bind();
 }
 
 function render(): void {
+  persist();
   app.innerHTML = '';
   app.appendChild(header());
   app.appendChild(canvasWrap());
@@ -92,12 +115,46 @@ function header(): HTMLElement {
   select.addEventListener('change', () => {
     const d = select.value as Difficulty;
     location.hash = `seed=${encodeURIComponent(seedFromUrl())}&difficulty=${d}`;
+    clearSave(localStorage, seedFromUrl());
     state = createGameWithDifficulty(seedFromUrl(), d);
     pendingDoor = null; pendingCapstone = false;
     render();
   });
   sel.appendChild(select);
-  h.append(title, sub, sel);
+  const controls = document.createElement('div');
+  controls.className = 'pm-controls';
+  const copyBtn = document.createElement('button');
+  copyBtn.className = 'pm-btn pm-btn-secondary';
+  copyBtn.textContent = 'Copy share link';
+  copyBtn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(location.href);
+      copyBtn.textContent = 'Copied!';
+      setTimeout(() => { copyBtn.textContent = 'Copy share link'; }, 1500);
+    } catch { copyBtn.textContent = 'Copy failed'; }
+  });
+  const newBtn = document.createElement('button');
+  newBtn.className = 'pm-btn pm-btn-secondary';
+  newBtn.textContent = 'New game';
+  newBtn.addEventListener('click', () => {
+    const seed = randomSeed();
+    clearSave(localStorage, seedFromUrl());
+    location.hash = `seed=${encodeURIComponent(seed)}&difficulty=${difficultyFromUrl()}`;
+    state = createGameWithDifficulty(seed, difficultyFromUrl());
+    pendingDoor = null; pendingCapstone = false;
+    render();
+  });
+  const resetBtn = document.createElement('button');
+  resetBtn.className = 'pm-btn pm-btn-secondary';
+  resetBtn.textContent = 'Reset progress';
+  resetBtn.addEventListener('click', () => {
+    clearSave(localStorage, seedFromUrl());
+    state = createGameWithDifficulty(seedFromUrl(), difficultyFromUrl());
+    pendingDoor = null; pendingCapstone = false;
+    render();
+  });
+  controls.append(copyBtn, newBtn, resetBtn);
+  h.append(title, sub, sel, controls);
   return h;
 }
 
