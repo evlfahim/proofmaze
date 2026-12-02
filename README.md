@@ -48,7 +48,7 @@ Tests run with the built-in Node test runner via `tsx` and cover maze determinis
 
 ## Wrapping proofmaze-core as a plugin
 
-The core is dependency-free TypeScript with a typed API exported from `src/core/index.ts`. To use it in any host (game engine, docs site, editor sidebar):
+The core is dependency-free TypeScript with a typed API exported from `proofmaze-core` (built to `dist/core/index.js` + `.d.ts` via `npm run build:core`). To use it in any host (game engine, docs site, editor sidebar):
 
 ```ts
 import {
@@ -56,7 +56,7 @@ import {
   capstoneProofFor, serializeGame, deserializeGame,
   saveGame, loadGame, clearSave,
   type GameState, type Direction,
-} from 'proofmaze-core'; // or: import from './src/core/index.js'
+} from 'proofmaze-core'; // resolves to dist/core/index.js (types: dist/core/index.d.ts)
 
 let state: GameState = createGameWithDifficulty('my-seed', 'medium');
 
@@ -84,7 +84,7 @@ Key properties for embedding:
 - **Never throws on persistence**: `saveGame`/`loadGame`/`clearSave` swallow storage errors.
 - **Inspectable**: every verification appends to `state.log` with a reason.
 
-To package as a plugin, build `src/core` (e.g. with `tsc` or `vite` library mode) and expose `src/core/index.ts` as the entry point; the browser app in `src/ui` is a thin shell over the same API.
+The package is consumable as-is: `package.json` points `main`/`types`/`exports` at the built `dist/core/index.js` + `.d.ts`, and `npm run build:core` (also run by `npm run build` and `prepublishOnly`) regenerates it. The browser app in `src/ui` is a thin shell over the same API.
 
 ## License
 

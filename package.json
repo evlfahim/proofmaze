@@ -2,11 +2,13 @@
   "name": "proofmaze",
   "version": "0.1.0",
   "description": "Browser maze where proof artifacts unlock paths",
-  "main": "index.js",
+  "main": "./dist/core/index.js",
   "scripts": {
     "test": "node --import tsx --test tests/*.test.ts",
     "dev": "vite",
-    "build": "tsc --noEmit && vite build"
+    "build": "npm run build:core && tsc --noEmit && vite build",
+    "build:core": "tsc -p tsconfig.core.json",
+    "prepublishOnly": "npm run build:core"
   },
   "keywords": [],
   "author": "",
@@ -17,5 +19,15 @@
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vite": "^8.4.1"
-  }
+  },
+  "types": "./dist/core/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/core/index.d.ts",
+      "import": "./dist/core/index.js"
+    }
+  },
+  "files": [
+    "dist/core"
+  ]
 }
