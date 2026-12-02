@@ -27,7 +27,7 @@ Core logic (maze generation, proof challenges, verifier, state machine) lives in
 
 ## Steps
 - [x] 1. Scaffold project: npm init, add TypeScript, Vite, and a test runner; commit a passing smoke test
-- [ ] 2. Implement maze generator (seeded DFS/recursive backtracker) with unit tests for determinism and connectivity
+- [x] 2. Implement maze generator (seeded DFS/recursive backtracker) with unit tests for determinism and connectivity
 - [ ] 3. Implement proof challenge types (hash preimage, HMAC signature, Merkle proof) with unit tests for valid/invalid proofs
 - [ ] 4. Implement verifier + verification log model with unit tests
 - [ ] 5. Implement game state machine (position, locked doors, collected artifacts, win condition) with unit tests
