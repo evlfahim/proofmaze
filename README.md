@@ -2,7 +2,34 @@
 
 A browser maze where every locked path is opened by a **verifiable proof artifact** — a hash preimage, an HMAC signature, or a ZK-style Merkle/range proof — rather than a key. Solving the maze means producing and checking proofs.
 
-## Quick start
+![ProofMaze desktop](docs/screenshots/desktop.png)
+
+![ProofMaze mobile](docs/screenshots/mobile.png)
+
+## Why ProofMaze
+
+Most mazes treat proof as decoration or skip it entirely. ProofMaze makes proof the mechanic: every locked door is a verification challenge, and every verified proof unlocks a path and grants a collectible.
+
+| Approach | Examples | How proof is used |
+| --- | --- | --- |
+| Generic mazes | Astray 2, nojs-maze | Proof is decoration, not mechanic |
+| CLI/tool mazes | privacy-ethereum/maze | Proof is a tool output, never reaches a player |
+| Token/miner mazes | smartMaze | Proof-of-work is a side effect, not a gameplay gate |
+| BFS-only demos | WasixXD/maze | No verification layer at all |
+| **ProofMaze** | — | Proof is the gate: each door requires a verifiable artifact |
+
+## Features
+
+- Procedurally generated maze from a seed (deterministic, shareable via URL hash)
+- Proof-gated doors: hash preimage, HMAC signature, and ZK-style Merkle/range proof challenges
+- In-browser proof verifier with a visible verification log (accept/reject + reason)
+- Artifact collection: each verified proof unlocks a path and grants a collectible
+- Difficulty tiers (easy/medium/hard) and a final "proof of the whole maze" capstone
+- Local save/progress via localStorage — no backend, no paid services
+- Framework-agnostic core (`proofmaze-core`) so it can be wrapped as a plugin
+- Accessibility: keyboard-only play, high-contrast mode, reduced motion (stored prefs override OS settings)
+
+## Install and run
 
 ```bash
 npm install
@@ -22,6 +49,14 @@ Open the printed local URL (default `http://localhost:5173/`). The game generate
 - Reach the goal to win; the capstone whole-maze proof challenge prompts automatically on reaching the goal (and can be reopened via the Capstone button).
 - Toggle **High contrast** and **Reduced motion** in the toolbar (or via OS settings).
 
+## Testing
+
+```bash
+npm test
+```
+
+Tests run with the built-in Node test runner via `tsx` and cover maze determinism/connectivity, proof verification (hash/HMAC/Merkle valid+invalid), the verifier log, the game state machine, difficulty tiers, the capstone, save/load, and accessibility helpers.
+
 ## Project layout
 
 ```
@@ -37,14 +72,6 @@ src/core/      framework-agnostic engine (no DOM, no timers)
 src/ui/        browser shell (canvas renderer, DOM controller, styles, a11y)
 tests/          node:test unit tests for the engine
 ```
-
-## Testing
-
-```bash
-npm test
-```
-
-Tests run with the built-in Node test runner via `tsx` and cover maze determinism/connectivity, proof verification (hash/HMAC/Merkle valid+invalid), the verifier log, the game state machine, difficulty tiers, the capstone, save/load, and accessibility helpers.
 
 ## Wrapping proofmaze-core as a plugin
 
